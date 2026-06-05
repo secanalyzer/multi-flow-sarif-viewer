@@ -172,6 +172,10 @@ export class Panel {
                     store.resultsFixed.removeFirst(id => id === idToRemove);
                     break;
                 }
+                case 'selectCodeFlow': {
+                    store.activeCodeFlowIndex = (message as { index?: number }).index ?? 0;
+                    break;
+                }
                 default:
                     throw new Error(`Unhandled command: ${message.command}`,);
             }

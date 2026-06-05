@@ -8,7 +8,7 @@ import { observer } from 'mobx-react';
 import * as React from 'react';
 import { Component, Fragment } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Location, Result, StackFrame, ThreadFlowLocation } from 'sarif';
+import { CodeFlow, Location, Result, StackFrame, ThreadFlowLocation } from 'sarif';
 import { parseArtifactLocation, parseLocation, decodeFileUri } from '../shared';
 import './details.scss';
 import './index.scss';
@@ -25,12 +25,21 @@ function uriTransformer(uri: string) {
 
 type TabName = 'Info' | 'Analysis Steps';
 
-interface DetailsProps { result: Result, resultsFixed: string[], height: IObservableValue<number> }
+interface DetailsProps { result: Result, resultsFixed: string[], height: IObservableValue<number>, selectedCodeFlowIndex: IObservableValue<number> }
 @observer export class Details extends Component<DetailsProps> {
     private selectedTab = observable.box<TabName>('Info')
+    @computed private get codeFlows(): CodeFlow[] {
+        return this.props.result?.codeFlows ?? [];
+    }
+    @computed private get selectedCodeFlow(): CodeFlow | undefined {
+        const flows = this.codeFlows;
+        if (!flows.length) return undefined;
+        const i = this.props.selectedCodeFlowIndex.get();
+        return flows[i] ?? flows[0];
+    }
     @computed private get threadFlowLocations(): ThreadFlowLocation[] {
-		return this.props.result?.codeFlows?.[0]?.threadFlows?.[0].locations ?? [];
-	}
+        return this.selectedCodeFlow?.threadFlows?.[0]?.locations ?? [];
+    }
     @computed private get stacks() {
         return this.props.result?.stacks;
     }

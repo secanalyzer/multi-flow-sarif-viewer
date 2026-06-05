@@ -30,6 +30,7 @@ export class Store {
     public commitHash = ''
     @observable.shallow analysisInfo: AnalysisInfosForCommit | undefined
     @observable remoteAnalysisInfoUpdated = 0 // A version number as a substitute for a value-less observable.
+    @observable activeCodeFlowIndex = 0
 
     constructor() {
         intercept(this.logs, objChange => {

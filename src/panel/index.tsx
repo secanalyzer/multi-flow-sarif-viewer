@@ -5,16 +5,16 @@ import { observable } from 'mobx';
 import { observer } from 'mobx-react';
 import * as React from 'react';
 import { Component, Fragment } from 'react';
-import { ReportingDescriptor } from 'sarif';
+import { CodeFlow, ReportingDescriptor } from 'sarif';
 import 'vscode-codicons/dist/codicon.css';
 import '../shared/extension';
 import { Details } from './details';
 import { FilterKeywordContext } from './filterKeywordContext';
 import './index.scss';
-import { IndexStore, postLoad, postRefresh } from './indexStore';
+import { IndexStore, postLoad, postRefresh, postSelectCodeFlow } from './indexStore';
 import { ResultTable } from './resultTable';
 import { RowItem } from './tableStore';
-import { Checkrow, Icon, Popover, ResizeHandle, Tab, TabPanel } from './widgets';
+import { Checkrow, Icon, List, Popover, ResizeHandle, Tab, TabPanel } from './widgets';
 import { decodeFileUri } from '../shared';
 
 export { React };
@@ -87,7 +87,42 @@ export { DetailsLayouts } from './details.layouts';
                                 </>;
                             }} />
                     </Tab>
-                    <Tab name={store.tabs[1]} count={store.resultTableStoreByRule.groupsFilteredSorted.length}>
+                    <Tab name={store.tabs[1]} count={selected ? (selected.codeFlows?.length ?? 0) : 0}>
+                        <div className="svFlowsPane">
+                            {(() => {
+                                if (!selected) {
+                                    return <div className="svZeroData">
+                                        <span className="svSecondary">Select a result to view its code flows.</span>
+                                    </div>;
+                                }
+                                const flows = selected.codeFlows ?? [];
+                                if (!flows.length) {
+                                    return <div className="svZeroData">
+                                        <span className="svSecondary">No code flows in selected result.</span>
+                                    </div>;
+                                }
+                                const renderFlow = (flow: CodeFlow, i: number) => {
+                                    const label = flow.message?.text ?? `Flow ${i + 1}`;
+                                    const stepCount = flow.threadFlows?.[0]?.locations?.length ?? 0;
+                                    return <>
+                                        <div className="ellipsis">{label}</div>
+                                        <div className="svLineNum">{stepCount}</div>
+                                    </>;
+                                };
+                                const selection = observable.box<CodeFlow | undefined>(flows[store.selectedCodeFlowIndex.get()] ?? flows[0], { deep: false });
+                                selection.observe(change => {
+                                    const flow = change.newValue;
+                                    if (!flow) return;
+                                    const idx = flows.indexOf(flow);
+                                    if (idx < 0) return;
+                                    store.selectedCodeFlowIndex.set(idx);
+                                    postSelectCodeFlow(idx);
+                                });
+                                return <List items={flows} renderItem={renderFlow} selection={selection} />;
+                            })()}
+                        </div>
+                    </Tab>
+                    <Tab name={store.tabs[2]} count={store.resultTableStoreByRule.groupsFilteredSorted.length}>
                         <ResultTable store={store.resultTableStoreByRule} onClearFilters={() => store.clearFilters()}
                             renderGroup={(rule: ReportingDescriptor | undefined) => {
                                 return <>
@@ -96,7 +131,7 @@ export { DetailsLayouts } from './details.layouts';
                                 </>;
                             }} />
                     </Tab>
-                    <Tab name={store.tabs[2]} count={logs.length}>
+                    <Tab name={store.tabs[3]} count={logs.length}>
                         <div className="svLogsPane">
                             {logs.map((log, i) => {
                                 const {pathname} = new URL(log._uri);
@@ -114,7 +149,7 @@ export { DetailsLayouts } from './details.layouts';
             <div className="svResizer">
                 <ResizeHandle size={detailsPaneHeight} />
             </div>
-            <Details result={selected} resultsFixed={store.resultsFixed} height={detailsPaneHeight} />
+            <Details result={selected} resultsFixed={store.resultsFixed} height={detailsPaneHeight} selectedCodeFlowIndex={store.selectedCodeFlowIndex} />
             <Popover show={showFilterPopup} style={{ top: 35, right: 8 + 35 + 35 + 8 }}>
                 {Object.entries(store.filtersRow).map(([name, state]) => <Fragment key={name}>
                     <div className="svPopoverTitle">{name}</div>

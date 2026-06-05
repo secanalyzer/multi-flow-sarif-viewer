@@ -146,7 +146,7 @@ mark {
 
 .svLogsPane {
     overflow-y: auto;
-    
+
     .svListItem {
         padding: 0 22px;
         display: flex;
@@ -163,6 +163,46 @@ mark {
 
         .codicon {
             cursor: pointer;
+        }
+    }
+}
+
+.svFlowsPane {
+    flex: 1 1 auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    & > .svList {
+        overflow-y: auto;
+        padding: 8px 0;
+
+        & > .svListItem {
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+
+            & > * + * { margin-left: 6px; }
+            & > :first-child { flex: 1 1; }
+
+            .svLineNum {
+                line-height: 16px;
+                padding: 0 4px;
+                border-radius: 3px;
+                background-color: var(--vscode-badge-background);
+                color: var(--vscode-badge-foreground);
+            }
+        }
+
+        & > :hover { background-color: var(--vscode-list-hoverBackground); }
+        &.svSelected {
+            & > .svItemSelected { background: var(--vscode-list-inactiveSelectionBackground); }
+        }
+        &.svSelected:focus {
+            outline: none !important;
+            & > .svItemSelected { background: var(--vscode-list-activeSelectionBackground); }
         }
     }
 }

@@ -58,6 +58,12 @@ export class IndexStore {
             if (!result?._uri) return; // Bail on no result or location-less result.
             postSelectArtifact(result, result.locations?.[0]?.physicalLocation);
         });
+
+        // Reset the selected code-flow index whenever the user picks a different result row.
+        observe(this.selection, () => {
+            this.selectedCodeFlowIndex.set(0);
+            postSelectCodeFlow(0);
+        });
     }
 
     // Results
@@ -70,6 +76,7 @@ export class IndexStore {
         return this.runs.map(run => run.results ?? []).flat();
     }
     selection = observable.box<Row | undefined>(undefined)
+    selectedCodeFlowIndex = observable.box<number>(0)
     resultTableStoreByLocation = new ResultTableStore('File', result => result._relativeUri, this, this, this.selection)
     resultTableStoreByRule     = new ResultTableStore('Rule', result => result._rule,        this, this, this.selection)
 
@@ -89,6 +96,7 @@ export class IndexStore {
     // Tabs
     tabs = [
         { toString: () => 'Locations', store: this.resultTableStoreByLocation },
+        { toString: () => 'Flows', store: undefined },
         { toString: () => 'Rules', store: this.resultTableStoreByRule },
         { toString: () => 'Logs', store: undefined },
     ] as { store: ResultTableStore<string | ReportingDescriptor> | undefined }[]
@@ -175,4 +183,8 @@ export async function postRefresh() {
 
 export async function postRemoveResultFixed(result: Result) {
     await vscode.postMessage({ command: 'removeResultFixed', id: result._id });
+}
+
+export async function postSelectCodeFlow(index: number) {
+    await vscode.postMessage({ command: 'selectCodeFlow', index });
 }

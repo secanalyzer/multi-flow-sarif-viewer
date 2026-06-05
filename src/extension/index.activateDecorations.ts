@@ -68,9 +68,11 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
             return;
         }
 
+        const flows = result.codeFlows ?? [];
+        const codeFlowIndex = Math.min(Math.max(store.activeCodeFlowIndex, 0), Math.max(flows.length - 1, 0));
         for (const editor of window.visibleTextEditors) {
             const currentDoc = editor.document;
-            const locations = result.codeFlows?.[0]?.threadFlows?.[0]?.locations ?? [];
+            const locations = flows[codeFlowIndex]?.threadFlows?.[0]?.locations ?? [];
 
             const locationsInDoc = locations.filter(async tfl => {
                 const [artifactUriString] = parseArtifactLocation(result, tfl.location?.physicalLocation?.artifactLocation);
@@ -108,6 +110,7 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
     }
 
     disposables.push({ dispose: observe(activeResultId, update) });
+    disposables.push({ dispose: observe(store, 'activeCodeFlowIndex', update) });
     disposables.push(window.onDidChangeVisibleTextEditors(update));
     disposables.push({ dispose: observe(store.logs, change => {
         const {removed} = change as unknown as IArraySplice<Log>;
