@@ -173,7 +173,14 @@ export class Panel {
                     break;
                 }
                 case 'selectCodeFlow': {
-                    store.activeCodeFlowIndex = (message as { index?: number }).index ?? 0;
+                    // Webview messages are untrusted input. The nullish
+                    // coalescing in the previous version let NaN / Infinity /
+                    // negative integers through, which then silently broke
+                    // the decoration clamp (Math.max(NaN, 0) === NaN).
+                    const idx = (message as { index?: unknown }).index;
+                    if (typeof idx === 'number' && Number.isInteger(idx) && idx >= 0) {
+                        store.activeCodeFlowIndex = idx;
+                    }
                     break;
                 }
                 default:
