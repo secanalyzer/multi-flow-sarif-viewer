@@ -1,18 +1,11 @@
 {
-    "name": "sarif-viewer",
-    "displayName": "SARIF Viewer",
-    "description": "Adds support for viewing SARIF logs",
-    "author": "Microsoft Corporation",
+    "name": "multi-flow-sarif-viewer",
+    "displayName": "Multi-flow Sarif Viewer",
+    "description": "View SARIF logs with full multi-codeFlow rendering. A SecAnalyzer fork of the Microsoft SARIF Viewer.",
+    "author": "SecAnalyzer",
     "license": "MIT",
-    "version": "3.4.5",
-    "publisher": "MS-SarifVSCode",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/Microsoft/sarif-vscode-extension.git"
-    },
-    "bugs": {
-        "url": "https://github.com/Microsoft/sarif-vscode-extension/issues"
-    },
+    "version": "1.0.1",
+    "publisher": "SecAnalyzer",
     "icon": "icon.png",
     "categories": [
         "Other"
@@ -32,18 +25,18 @@
     "main": "./out/context.js",
     "contributes": {
         "configuration": {
-            "title": "SARIF Viewer",
+            "title": "Multi-flow Sarif Viewer",
             "properties": {
-                "sarif-viewer.rootpaths": {
+                "multi-flow-sarif-viewer.rootpaths": {
                     "type": "array",
                     "description": "Add root paths for default mapping of locations in the sarif file that can't be found (ex. the local root directory of your repo)."
                 },
-                "sarif-viewer.explorer.openWhenNoResults": {
+                "multi-flow-sarif-viewer.explorer.openWhenNoResults": {
                     "description": "Indicates whether to open the explorer when there are no results in the log.",
                     "type": "boolean",
                     "default": true
                 },
-                "sarif-viewer.connectToGithubCodeScanning": {
+                "multi-flow-sarif-viewer.connectToGithubCodeScanning": {
                     "description": "Connect to GitHub and display any code scanning results. Setting takes effect on editor restart.",
                     "type": "string",
                     "enum": [
@@ -58,21 +51,7 @@
                     ],
                     "default": "prompt"
                 },
-                "sarif-viewer.updateChannel": {
-                    "description": "Specifies the type of updates the extension receives.",
-                    "type": "string",
-                    "enum": [
-                        "Default",
-                        "Insiders"
-                    ],
-                    "enumDescriptions": [
-                        "Default channel.",
-                        "Insiders channel. Receives upcoming features and bug fixes at a faster rate."
-                    ],
-                    "default": "Default",
-                    "scope": "application"
-                },
-                "sarif-viewer.githubCodeScanningInitialAlert": {
+                "multi-flow-sarif-viewer.githubCodeScanningInitialAlert": {
                     "description": "Specifies an initial alert to load into the UI on when the IDE starts. This is meant to be set programmatically.",
                     "type": "string",
                     "ignoreSync": true,

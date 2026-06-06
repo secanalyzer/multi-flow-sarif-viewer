@@ -21,7 +21,6 @@ import { ResultDiagnostic } from './resultDiagnostic';
 import { activateSarifStatusBarItem } from './statusBarItem';
 import { Store } from './store';
 import * as Telemetry from './telemetry';
-import { update, updateChannelConfigSection } from './update';
 import { UriRebaser } from './uriRebaser';
 import { promises } from 'fs';
 import * as os from 'os';
@@ -38,7 +37,7 @@ export async function activate(context: ExtensionContext): Promise<Api> {
 
     const disposables = context.subscriptions;
 
-    const outputChannel = window.createOutputChannel('Sarif Viewer');
+    const outputChannel = window.createOutputChannel('Multi-flow Sarif Viewer');
     disposables.push(outputChannel);
 
     Store.globalState = context.globalState;
@@ -86,7 +85,7 @@ export async function activate(context: ExtensionContext): Promise<Api> {
                 headers: {
                     'Accept': 'application/sarif+json',
                     'Authorization': `Bearer ${accessToken}`,
-                    'User-Agent': 'MS-SarifVSCode.sarif-viewer',
+                    'User-Agent': 'SecAnalyzer.multi-flow-sarif-viewer',
                 }
             });
 
@@ -126,15 +125,6 @@ export async function activate(context: ExtensionContext): Promise<Api> {
     activateGithubAnalyses(disposables, store, panel, outputChannel);
     activateGithubCommands(disposables, store, outputChannel);
     activateFixes(disposables, store, baser);
-
-    // Check for Updates
-    if (!isDebugOrTestMode) {
-        disposables.push(workspace.onDidChangeConfiguration(event => {
-            if (!event.affectsConfiguration(updateChannelConfigSection)) return;
-            update();
-        }));
-        update();
-    }
 
     // For now, we keep file watch functionality limited to the API.
     // After we're sure it's working well, consider also enabling it for files opened manually.
@@ -207,7 +197,7 @@ function activateDiagnostics(disposables: Disposable[], store: Store, baser: Uri
     const setDiags = async (doc: TextDocument) => {
         // When the user opens a doc, VS Code commonly silently opens the associate `*.git`. We are not interested in these events.
         if (doc.fileName.endsWith('.git')) return;
-        if (doc.uri.scheme === 'output') return; // Example "output:extension-output-MS-SarifVSCode.sarif-viewer-%231-Sarif%20Viewer"
+        if (doc.uri.scheme === 'output') return; // Example "output:extension-output-SecAnalyzer.multi-flow-sarif-viewer-%231-Multi-flow%20Sarif%20Viewer"
         if (doc.uri.scheme === 'vscode') return; // Example "vscode:scm/git/scm0/input?rootUri..."
         if (doc.uri.scheme === 'comment') return; // Represents a comment thread (from the VS Code Comments API)
         if (doc.uri.scheme === 'vscode-terminal') return; // Represents a terminal (either integrated or from the VS Code Terminal API)
