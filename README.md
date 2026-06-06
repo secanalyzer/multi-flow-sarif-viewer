@@ -1,61 +1,80 @@
+# Multi-flow Sarif Viewer
 
-# SARIF Viewer for Visual Studio Code
+A SecAnalyzer-maintained fork of the Microsoft [SARIF Viewer for VS Code](https://github.com/microsoft/sarif-vscode-extension), with first-class support for results that contain multiple `codeFlows`, namely, multiple paths of an issue.
 
-A [Visual Studio Code](https://code.visualstudio.com/) [extension](https://marketplace.visualstudio.com/VSCode) that adds support for viewing [SARIF](https://sarifweb.azurewebsites.net/) logs. SARIF log results can be viewed as squiggles in your source, in the Problems list, or in a dedicated **SARIF Results Panel**. The **SARIF Results Panel** offers richer grouping, filtering, column, and details options over the standard Problems list.
+![](README.hero.png)
 
-![overview](README.hero.png)
+## What this fork adds
 
-## What's New?
+### FLOWS tab
 
-Version 3 incorporates many feedback-based improvements:
-* Improved keyboard accessibility within the **SARIF Results Panel**. Arrow key through the list of results.
-* Resizable details section within the **SARIF Results Panel**.
-* Generally improved performance and responsiveness.
-* Automatic reconciliation of URIs between the SARIF log and your local workspace in most cases.
+This fork adds a top-level **FLOWS** tab in the result details strip, next to **LOCATIONS**, so you can switch between every `codeFlow` on a result and see its `threadFlow` rendered in the **ANALYSIS STEPS** pane — without losing the rest of the details view. The active flow's locations decorate the corresponding source file when the editor is visible.
 
-To focus our efforts, we have dropped some less-used and less-reliable features:
-* Support for old SARIF versions - We now strictly support the public standard version 2.1.0. Older versions can be upgraded with the standalone SARIF Multitool (via [nuget](https://www.nuget.org/packages/Sarif.Multitool/) and [npm](https://www.npmjs.com/package/@microsoft/sarif-multitool)).
-* Conversion of external formats to SARIF - We recommend the standalone SARIF Multitool (via [nuget](https://www.nuget.org/packages/Sarif.Multitool/) and [npm](https://www.npmjs.com/package/@microsoft/sarif-multitool)) for conversion.
-* **SARIF Results Panel** (previously "SARIF Explorer") view state is no longer exposed as settings.
-* The `rootpaths` setting as been removed.
+Typical use cases: multi-source taint analysis (each `codeFlow` is a distinct source-to-sink path), family-of-flows for the same sink, or authoring SARIF where you want to verify that every flow you emitted is reachable in a viewer.
 
-If these changes adversely affect your project, please [let us know](https://github.com/microsoft/sarif-vscode-extension/issues).
+### Headless test hook
+
+A debug command registered only when the extension host is started with `SARIF_VIEWER_TEST=1`. It atomically writes a versioned JSON snapshot of the active `codeFlow` index and the current decoration set to `<workspace>/.sarif-test-dump.json`, and also returns the same object as the command result.
+
+The hook is a plain file/command channel — no client library, no required harness, no runtime dependencies of its own. Any external process that can launch VS Code with an env var and read a file (or invoke a VS Code command) can use it: a shell script, a Python test, a Playwright driver, or whatever your CI prefers.
+
+### Auto-update mechanism removed
+
+The upstream's off-marketplace updater polled `github.com/Microsoft/sarif-vscode-extension/releases`; this fork has no equivalent release feed, so the updater and the corresponding `updateChannel` setting have been removed. Distribute and upgrade via VSIX.
+
+## Installation
+
+This fork is distributed as a VSIX. Recipients install with either:
+
+```bash
+code --install-extension multi-flow-sarif-viewer-1.0.1.vsix
+```
+
+…or via the Extensions sidebar → **…** menu → **Install from VSIX…**
+
+The extension ID is `SecAnalyzer.multi-flow-sarif-viewer`, distinct from the official `MS-SarifVSCode.sarif-viewer`, so both can be installed side-by-side. They will compete for the SARIF document handler — disable one before opening a file.
 
 ## Usage
 
-Install this extension from the [Extension Marketplace](https://code.visualstudio.com/docs/editor/extension-gallery) within Visual Studio Code.
+Open any `*.sarif` file; the **SARIF Results Panel** auto-opens. Click a result row; the right-hand details strip shows **LOCATIONS**, **FLOWS**, **RULES**. For a result with multiple `codeFlows`, the **FLOWS** tab lists each as a clickable item; selecting one updates the **ANALYSIS STEPS** pane below.
 
-SARIF logs (`*.sarif`) can be opened several ways:
-* Open as a document. The **SARIF Results Panel** will automatically be shown.
-* Manually show the **SARIF Results Panel** with command `sarif.showPanel`. Then click "Open SARIF log". If logs are already open, open additional logs via the folder icon at the top of the **SARIF Results Panel**.
-* Call from another extension. See the "API" section below.
+Or call from another extension:
 
-We welcome feedback via [issues](https://github.com/microsoft/sarif-vscode-extension/issues).
-
-## API
-An [extension-to-extension public API](https://code.visualstudio.com/api/references/vscode-api#extensions) is offered. This API is defined at `src/extension/index.d.ts`. An example of another extension calling this extension:
 ```javascript
 const sarifExt = extensions.getExtension('SecAnalyzer.multi-flow-sarif-viewer');
 if (!sarifExt.isActive) await sarifExt.activate();
 await sarifExt.exports.openLogs([
-   Uri.file('c:/samples/demo.sarif'),
+    Uri.file('c:/samples/demo.sarif'),
 ]);
 ```
-Note: TypeScript typings for `Extension<T>` are forthcoming.
 
-## Telemetry
-We collect basic anonymous information such as activation and the versions/schemas of any logs opened. Opt-in or out via the general Visual Studio Code setting `telemetry.enableTelemetry`.
+## Configuration
+
+| Setting | Default | Effect |
+|---|---|---|
+| `multi-flow-sarif-viewer.rootpaths` | `[]` | Root paths used when mapping SARIF URIs to local files that can't be auto-resolved. |
+| `multi-flow-sarif-viewer.explorer.openWhenNoResults` | `true` | Open the panel even when a log has zero results. |
+| `multi-flow-sarif-viewer.connectToGithubCodeScanning` | `"prompt"` | Whether to fetch and display GitHub Code Scanning results. Takes effect on editor restart. |
+
+## Acknowledgements
+
+This is a fork of [microsoft/sarif-vscode-extension](https://github.com/microsoft/sarif-vscode-extension) (MIT). All credit for the original viewer — the results panel, decoration logic, URI rebasing, GitHub Code Scanning integration, and the broader body of work that makes SARIF logs usable inside VS Code — belongs to its authors.
+
+This fork's contribution is narrow:
+
+- Multi-`codeFlow` rendering (the FLOWS tab and supporting MobX/decoration wiring)
+- A headless test hook for an external UI driver
+- Brand/identity changes and removal of the off-marketplace updater
+
+Microsoft retains copyright on the original work. The upstream MIT license is preserved in [`LICENSE`](LICENSE); fork modifications are released under the same terms.
 
 ## Development
 
-`F5` launches this extension. Subsequent changes are watched and rebuilt. Use command `workbench.action.reloadWindow` to see the changes. For more details see [Contributing to SARIF Viewer](CONTRIBUTING.md).
+```bash
+npm install                       # one-time
+npx webpack --watch               # build + auto-rebuild while editing
+# Press F5 in VS Code to launch the extension dev host
+npx @vscode/vsce package          # produce a VSIX
+```
 
-Other common tasks:
-
-| Command | Comments |
-| --- | --- |
-| `npm run server` | Run the `Panel` standalone at `http://localhost:8000`. Auto-refreshes. |
-| `npm test` | Run and watch unit tests. Bails on failure. Useful during development.
-| `npm test -- --bail false --watch false` | Run tests once. Useful for reporting.
-| `npx webpack` | Build manually. |
-| `npx @vscode/vsce package` | Produce a VSIX. |
+Telemetry behaviour is inherited from upstream: basic anonymous activation and log-format information, opt-in/out via VS Code's global `telemetry.telemetryLevel`.
