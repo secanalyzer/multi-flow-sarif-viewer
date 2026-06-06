@@ -13,6 +13,7 @@ import { activateDecorations } from './index.activateDecorations';
 import { activateFixes } from './index.activateFixes';
 import { activateGithubAnalyses } from './index.activateGithubAnalyses';
 import { activateGithubCommands } from './index.activateGithubCommands';
+import { activateTestHooks } from './index.activateTestHooks';
 import { loadLogs } from './loadLogs';
 import { Panel } from './panel';
 import { driftedRegionToSelection } from './regionToSelection';
@@ -110,6 +111,10 @@ export async function activate(context: ExtensionContext): Promise<Api> {
             outputChannel.appendLine(`***Exception in loadAlertSarif\n***${error}\n***URL: ${url.toString()}\n`);
         }
     }
+
+    // Test hook activates first so the debug command is always registered, even if a later
+    // activator throws. No-op unless SARIF_VIEWER_TEST=1 is set on the extension host.
+    activateTestHooks(disposables, store);
 
     // General Activation
     activateSarifStatusBarItem(disposables);

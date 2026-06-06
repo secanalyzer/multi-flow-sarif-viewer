@@ -95,6 +95,12 @@
                 "title": "Show Panel"
             },
             {
+                "command": "sarif.test.dumpState",
+                "category": "SARIF Test",
+                "title": "Dump State (headless driver hook)",
+                "enablement": "sarif.test.enabled"
+            },
+            {
                 "command": "sarif.clearState",
                 "category": "SARIF",
                 "title": "Clear State"

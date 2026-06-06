@@ -8,6 +8,14 @@ import { mapDistinct } from '../shared';
 import '../shared/extension';
 import { AnalysisInfosForCommit } from './index.activateGithubAnalyses';
 
+export interface DecorationMirrorEntry {
+    uri: string;
+    kind: 'highlight' | 'callout';
+    line: number;
+    col?: number;
+    text?: string;
+}
+
 export class Store {
     static globalState: Memento
 
@@ -31,6 +39,11 @@ export class Store {
     @observable.shallow analysisInfo: AnalysisInfosForCommit | undefined
     @observable remoteAnalysisInfoUpdated = 0 // A version number as a substitute for a value-less observable.
     @observable activeCodeFlowIndex = 0
+
+    // Mirror of editor decorations applied by `activateDecorations`. Populated only when
+    // SARIF_VIEWER_TEST=1; consumed by the `sarif.test.dumpState` debug command so
+    // headless drivers can verify decoration behaviour without DOM access.
+    @observable.shallow decorationsMirror = [] as DecorationMirrorEntry[]
 
     constructor() {
         intercept(this.logs, objChange => {

@@ -49,6 +49,8 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
         }
     }));
 
+    const testMode = process.env.SARIF_VIEWER_TEST === '1';
+
     // Update decorations on:
     // * `activeResultId` change
     // * `window.visibleTextEditors` change
@@ -70,6 +72,7 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
 
         const flows = result.codeFlows ?? [];
         const codeFlowIndex = Math.min(Math.max(store.activeCodeFlowIndex, 0), Math.max(flows.length - 1, 0));
+        const nextMirror = testMode ? [] as typeof store.decorationsMirror : null;
         for (const editor of window.visibleTextEditors) {
             const currentDoc = editor.document;
             const locations = flows[codeFlowIndex]?.threadFlows?.[0]?.locations ?? [];
@@ -83,6 +86,16 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
             const diffBlocks = originalDoc ? diffChars(originalDoc.getText(), currentDoc.getText()) : [];
             const ranges = locationsInDoc.map(tfl => driftedRegionToSelection(diffBlocks, currentDoc, tfl.location?.physicalLocation?.region, originalDoc));
             editor.setDecorations(decorationTypeHighlight, ranges);
+
+            if (nextMirror) {
+                const uriString = currentDoc.uri.toString();
+                ranges.forEach(range => nextMirror.push({
+                    uri: uriString,
+                    kind: 'highlight',
+                    line: range.start.line + 1, // SARIF/user-facing is 1-based; VS Code Range is 0-based.
+                    col: range.start.character + 1,
+                }));
+            }
 
             { // Sub-scope for callouts.
                 const messages = locationsInDoc.map((tfl) => {
@@ -105,8 +118,19 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
                     renderOptions: { after: { contentText: ` ${'┄'.repeat(maxRangeEnd - rangesEndAdj[i])} ${messages[i]}`, } }, // ←
                 }));
                 editor.setDecorations(decorationTypeCallout, decorCallouts);
+
+                if (nextMirror) {
+                    const uriString = currentDoc.uri.toString();
+                    decorCallouts.forEach((c, i) => nextMirror.push({
+                        uri: uriString,
+                        kind: 'callout',
+                        line: c.range.start.line + 1,
+                        text: messages[i],
+                    }));
+                }
             }
         }
+        if (nextMirror) store.decorationsMirror = nextMirror;
     }
 
     disposables.push({ dispose: observe(activeResultId, update) });
@@ -119,5 +143,6 @@ export function activateDecorations(disposables: Disposable[], store: Store, bas
             editor.setDecorations(decorationTypeCallout, []);
             editor.setDecorations(decorationTypeHighlight, []);
         });
+        if (testMode) store.decorationsMirror = [];
     }) });
 }

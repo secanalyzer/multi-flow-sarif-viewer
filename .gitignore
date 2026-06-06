@@ -8,3 +8,5 @@ coverage
 .nyc_output
 ignore/
 .vscode-test
+.sarif-test-dump.json
+.sarif-test-dump.tmp
