@@ -153,7 +153,7 @@ interface DetailsProps { result: Result, resultsFixed: string[], height: IObserv
                     <div className="svDetailsBody svDetailsCodeflowAndStacks">
                         {(() => {
                             const renderThreadFlowLocation = (threadFlowLocation: ThreadFlowLocation) => {
-                                const marginLeft = ((threadFlowLocation.nestingLevel ?? 1) - 1) * 24;
+                                const marginLeft = Math.max(0, (threadFlowLocation.nestingLevel ?? 1) - 1) * 24;
                                 const { message, uri, region } = parseLocation(result, threadFlowLocation.location);
                                 return <>
                                     <div className="ellipsis" style={{ marginLeft }}>{message ?? '—'}</div>
